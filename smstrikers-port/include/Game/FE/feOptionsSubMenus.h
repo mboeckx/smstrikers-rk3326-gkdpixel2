@@ -149,6 +149,7 @@ public:
     /* 0x270 */ GameplaySettings mBackupSettings;
     int mBackupControlPreset;
     int mCurrentControlPreset;
+    bool mRumbleRow; // PORT: row 5 is retail's rumble toggle, not the stick presets
 }; // total size: 0x27C
 
 class OptionsVisualMenuV2 : public OptionsSubMenu
