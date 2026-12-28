@@ -295,6 +295,7 @@ inline constexpr EGLBoolean EGL_FALSE = 0;
 inline constexpr EGLSurface EGL_NO_SURFACE = nullptr;
 inline constexpr EGLenum EGL_SURFACE_TYPE = 0x3033;
 inline constexpr EGLint EGL_PBUFFER_BIT = 0x0001;
+inline constexpr EGLint EGL_WINDOW_BIT = 0x0004;
 inline constexpr EGLenum EGL_RENDERABLE_TYPE = 0x3040;
 inline constexpr EGLint EGL_OPENGL_ES2_BIT = 0x0004;
 inline constexpr EGLint EGL_OPENGL_ES3_BIT = 0x0040; // == EGL_OPENGL_ES3_BIT_KHR

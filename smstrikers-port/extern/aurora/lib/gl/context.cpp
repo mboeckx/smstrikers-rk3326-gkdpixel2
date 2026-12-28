@@ -80,14 +80,17 @@ bool create_desktop(const ContextConfig& cfg) {
   return true;
 }
 
-// Choose a pbuffer-capable, ES3-renderable RGBA8 config for the dummy surfaces. Tries the
-// ES3 renderable bit first, then ES2 (some drivers advertise ES3 only via the ES2 bit).
-bool choose_pbuffer_config(EGLDisplay display, EGLConfig& out) {
-  const auto tryChoose = [&](EGLint renderableBit) {
+// Choose an ES3-renderable RGBA8 config for the contexts and their dummy surfaces. Prefers a
+// pbuffer-capable config; Mesa's GBM platform (e.g. Panfrost under KMSDRM) only exposes window
+// configs, so fall back to those. create_dummy_pbuffer() then fails and the contexts run
+// surfaceless. For each surface type, tries the ES3 renderable bit first, then ES2 (some
+// drivers advertise ES3 only via the ES2 bit).
+bool choose_context_config(EGLDisplay display, EGLConfig& out) {
+  const auto tryChoose = [&](EGLint surfaceBit, EGLint renderableBit) {
     const EGLint attribs[] = {
-        EGL_SURFACE_TYPE,    EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, renderableBit, EGL_RED_SIZE, 8,
-        EGL_GREEN_SIZE,      8,               EGL_BLUE_SIZE,       8,             EGL_ALPHA_SIZE, 8,
-        EGL_DEPTH_SIZE,      0,               EGL_STENCIL_SIZE,    0,             EGL_NONE,
+        EGL_SURFACE_TYPE, surfaceBit, EGL_RENDERABLE_TYPE, renderableBit, EGL_RED_SIZE,   8,
+        EGL_GREEN_SIZE,   8,          EGL_BLUE_SIZE,       8,             EGL_ALPHA_SIZE, 8,
+        EGL_DEPTH_SIZE,   0,          EGL_STENCIL_SIZE,    0,             EGL_NONE,
     };
     EGLConfig config = nullptr;
     EGLint numConfigs = 0;
@@ -95,7 +98,8 @@ bool choose_pbuffer_config(EGLDisplay display, EGLConfig& out) {
                ? (out = config, true)
                : false;
   };
-  return tryChoose(EGL_OPENGL_ES3_BIT) || tryChoose(EGL_OPENGL_ES2_BIT);
+  return tryChoose(EGL_PBUFFER_BIT, EGL_OPENGL_ES3_BIT) || tryChoose(EGL_PBUFFER_BIT, EGL_OPENGL_ES2_BIT) ||
+         tryChoose(EGL_WINDOW_BIT, EGL_OPENGL_ES3_BIT) || tryChoose(EGL_WINDOW_BIT, EGL_OPENGL_ES2_BIT);
 }
 
 // Create a 1x1 pbuffer for a context's dummy current-surface. Returns EGL_NO_SURFACE on failure;
@@ -125,8 +129,8 @@ bool create_device(const ContextConfig& cfg) {
     return false;
   }
 
-  if (!choose_pbuffer_config(g_eglDisplay, g_eglConfig)) {
-    Log.error("[gl] sdl2-shim context: no pbuffer/ES3 EGLConfig (eglChooseConfig failed)");
+  if (!choose_context_config(g_eglDisplay, g_eglConfig)) {
+    Log.error("[gl] sdl2-shim context: no usable ES3 EGLConfig (eglChooseConfig failed)");
     return false;
   }
 
