@@ -804,6 +804,8 @@ void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXV
   } else {
     config.shaderConfig.lineMode = 0;
   }
+  config.shaderConfig.outline = g_gxState.outlineWidth > 0.f && config.shaderConfig.lineMode == 0 &&
+                                g_gxState.vtxDesc[GX_VA_NRM] != GX_NONE;
   config.shaderConfig.tevSwapTable = g_gxState.tevSwapTable;
   for (u8 i = 0; i < g_gxState.numTevStages; ++i) {
     config.shaderConfig.tevStages[i] = g_gxState.tevStages[i];

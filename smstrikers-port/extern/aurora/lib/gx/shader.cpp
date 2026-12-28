@@ -929,6 +929,21 @@ GlslProgram emit_glsl(const ShaderConfig& config, const ShaderInfo& info) {
         vtx_attr(config, GX_VA_NRM));
   }
 
+  if (config.outline) {
+    // Push the vertex along its normal's screen-space direction. The width follows the character's
+    // size on screen, within limits that keep it visible far away and thin in close-ups.
+    vsBody +=
+        "\n    vec4 ol_nrm = vec4(mv_nrm, 0.0) * ubuf.proj;"
+        "\n    vec2 ol_half = ubuf.render_viewport_size * 0.5;"
+        "\n    vec2 ol_dir = (ol_nrm.xy * gl_Position.w - gl_Position.xy * ol_nrm.w) * ol_half;"
+        "\n    float ol_len = length(ol_dir);"
+        "\n    if (ol_len > 1e-6 && gl_Position.w > 0.0) {"
+        "\n      float ol_unit = length(vec4(0.0, 1.0, 0.0, 0.0) * ubuf.proj) * ol_half.y / gl_Position.w;"
+        "\n      float ol_px = max(min(0.025 * ol_unit, ol_half.y * 0.0125), 1.0) * ubuf.outline_width;"
+        "\n      gl_Position.xy += ol_dir / ol_len * ol_px / ol_half * gl_Position.w;"
+        "\n    }";
+  }
+
   uniformFields += "\n    mat4 proj;";
   uniformFields += fmt::format("\n    mat3x4 postex_mtx[{}];", MaxPnMtx + MaxTexMtx);
   if (info.usesNormals) {
@@ -1415,16 +1430,25 @@ GlslProgram emit_glsl(const ShaderConfig& config, const ShaderInfo& info) {
       "\n    uint current_pnmtx;"
       "\n    vec2 render_viewport_size;"
       "\n    vec2 logical_viewport_size;"
-      "\n    uvec2 pad;"
+      "{}"
       "\n    uvec4 array_start[3];{}"
       "\n}} ubuf;\n",
-      uniformFields);
+      config.outline ? "\n    float outline_width;\n    uint pad;"sv : "\n    uvec2 pad;"sv, uniformFields);
 
   GlslProgram out;
   out.vertex = std::string(kHeader) + structDefs + uniformBlock + vertexInputs + varyingsOut +
                "\n\nvoid main() {" + vsBody + "\n}\n";
   out.fragment = std::string(kHeader) + std::string(kOverflow) + structDefs + uniformBlock + samplerDecls + varyingsIn +
-                 "\n\nout vec4 out_color;\n\nvoid main() {" + fsPre + fsBody + "\n    out_color = prev;\n}\n";
+                 "\n\nout vec4 out_color;\n\nvoid main() {";
+  if (!config.outline) {
+    out.fragment += fsPre + fsBody + "\n    out_color = prev;\n}\n";
+  } else {
+    // Solid black. Only an alpha test still needs the TEV result, for its cut-outs.
+    if (config.alphaCompare) {
+      out.fragment += fsPre + fsBody;
+    }
+    out.fragment += "\n    out_color = vec4(0.0, 0.0, 0.0, 1.0);\n}\n";
+  }
   glslify_vocab(out.vertex);
   glslify_vocab(out.fragment);
   return out;

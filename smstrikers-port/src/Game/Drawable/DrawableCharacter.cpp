@@ -634,6 +634,44 @@ static void FindBoundingSphereSloppy(const nlVector3& vCenter, float* pOutRadius
     *pOutRadius = nlSqrt(maxDistSq, false);
 }
 
+// PORT: STRIKERS_OUTLINE scales the black character outline; 0 turns it off.
+static float OutlineWidth()
+{
+    static float width = -1.0f;
+    if (width < 0.0f)
+    {
+        const char* e = getenv("STRIKERS_OUTLINE");
+        width = (e != NULL && e[0] != '\0') ? (float)atof(e) : 1.0f;
+        if (!(width > 0.0f))
+            width = 0.0f;
+        if (width > 4.0f)
+            width = 4.0f;
+    }
+    return width;
+}
+
+// PORT: the outline is a second copy of the model with only its back faces drawn, which the
+// renderer pushes outwards and fills with black. The model itself then covers all but the rim.
+static void AttachOutline(const glModel* pModel)
+{
+    const float width = OutlineWidth();
+    if (width <= 0.0f)
+        return;
+
+    void* pOutline = glUserAlloc(GLUD_Outline, sizeof(float), false);
+    glModel* pHull = pOutline != NULL ? glModelDup(pModel, true) : NULL;
+    if (pHull == NULL)
+        return;
+    *(float*)glUserGetData(pOutline) = width;
+
+    for (glModelPacket* p = pHull->packets; p < pHull->packets + pHull->numPackets; p++)
+    {
+        glSetRasterState(p->state.raster, GLS_Culling, 2);
+        glUserAttach(pOutline, p, false);
+    }
+    glViewAttachModel(GLV_Characters, pHull);
+}
+
 /**
  * Offset/Address/Size: 0x1AE4 | 0x8011A994 | size: 0x808
  */
@@ -807,6 +845,12 @@ void DrawableCharacter::SendToGl(const cCharacter& character) const
         }
 
         glViewAttachModel(GLV_Characters, pModel);
+
+        // Not while an effect blends the character: the hull would show through it.
+        if (fxtex == nullptr || fxtex->m_eBlendMode == GLB_None)
+        {
+            AttachOutline(pModel);
+        }
 
         if (isMapped != 0)
         {
