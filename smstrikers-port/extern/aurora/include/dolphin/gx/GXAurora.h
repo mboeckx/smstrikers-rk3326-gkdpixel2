@@ -80,6 +80,11 @@ extern "C" {
 #define GX_AURORA_END_OFFSCREEN 0x003A
 
 /**
+ * Outline mode for the following draws. Must be followed by an f32 width scale; 0 turns it off.
+ */
+#define GX_AURORA_SET_OUTLINE 0x003B
+
+/**
  * Draw primitives with the vertex count derived from a byte length, as written by
  * GXBegin(prim, fmt, GX_AUTO). Must be followed by a u8 draw opcode (vtxfmt|prim),
  * a u32 vertex data byte length, then that many bytes of vertex data. The byte length
@@ -155,6 +160,13 @@ void GXSetViewportRender(f32 left, f32 top, f32 wd, f32 ht, f32 nearz, f32 farz)
 void GXSetScissorRender(u32 left, u32 top, u32 wd, u32 ht);
 
 void GX2SetPolygonOffset(f32 mFrontOffset, f32 mFrontScale, f32 mBackOffset, f32 mBackScale, f32 mClamp);
+
+/**
+ * Draw the following geometry as an outline hull: pushed outwards along its normals in screen space
+ * and filled with black. The caller culls the front faces. Ignored for geometry without normals.
+ * 0 restores normal drawing; 1 is the standard width.
+ */
+void GXSetOutline(f32 widthScale);
 
 /**
  * Load an arbitrary 4x4 projection matrix, avoiding the 6-parameter hardware encoding.

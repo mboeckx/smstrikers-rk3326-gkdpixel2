@@ -24,7 +24,8 @@ enum eGLUserData
     GLUD_NoFog = 15,
     GLUD_CoPlanar = 16,
     GLUD_OnePassFresnel = 17,
-    GLUD_Num = 18,
+    GLUD_Outline = 18, // PORT: black outline hull, a float width scale
+    GLUD_Num = 19,
 };
 
 struct GLViewportUserData

@@ -85,6 +85,11 @@ void GX2SetPolygonOffset(f32 mFrontOffset, f32 mFrontScale, f32 mBackOffset, f32
   GX_WRITE_F32(mClamp);
 }
 
+void GXSetOutline(f32 widthScale) {
+  GX_WRITE_AURORA(GX_AURORA_SET_OUTLINE);
+  GX_WRITE_F32(widthScale);
+}
+
 void GXCreateFrameBuffer(u32 width, u32 height) {
   GX_WRITE_AURORA(GX_AURORA_BEGIN_OFFSCREEN);
   GX_WRITE_U32(width);

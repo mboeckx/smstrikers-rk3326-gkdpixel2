@@ -428,7 +428,34 @@ void check_pad_config()
     }
 }
 
+SDL_Gamepad* gamepad_for_port(u32 port)
+{
+    const s32 idx = PADGetIndexForPort(port);
+    return idx >= 0 ? PADGetSDLGamepadForIndex((u32)idx) : nullptr;
+}
+
+bool has_no_stick(SDL_Gamepad* pad)
+{
+    return SDL_GetNumJoystickAxes(SDL_GetGamepadJoystick(pad)) == 0 ||
+           !SDL_GamepadHasAxis(pad, SDL_GAMEPAD_AXIS_LEFTX);
+}
+
 } // namespace
+
+bool Strikers_NoSticks()
+{
+    bool any = false;
+    for (u32 p = 0; p < PAD_CHANMAX; p++)
+    {
+        SDL_Gamepad* pad = gamepad_for_port(p);
+        if (pad == nullptr)
+            continue;
+        if (!has_no_stick(pad))
+            return false;
+        any = true;
+    }
+    return any;
+}
 
 void Strikers_SetGamepadStickMode(bool swapSticks, bool swapY, bool invertY, bool dpadAsStick)
 {
@@ -448,7 +475,12 @@ void Strikers_SetGamepadStickMode(bool swapSticks, bool swapY, bool invertY, boo
         if (PADGetButtonMappings(p, &count) == nullptr)
             continue;
 
-        if (dpadAsStick)
+        SDL_Gamepad* pad = gamepad_for_port(p);
+        const bool noStick = pad != nullptr && has_no_stick(pad);
+        if (noStick)
+            OSReport("[port] input: pad port %u has no stick; using its d-pad to move\n", p);
+
+        if (dpadAsStick || noStick)
         {
             PADAxisMapping m;
             m.nativeAxis.nativeAxis = -1;
@@ -540,7 +572,9 @@ void apply_gamepad(u32 port, bool report)
     const char* invertYEnv = input_cfg("STRIKERS_PAD_INVERT_Y");
     const char* dpadStickEnv = input_cfg("STRIKERS_PAD_DPAD_AS_STICK");
 
-    if (swapSticksEnv != nullptr || swapYEnv != nullptr || invertYEnv != nullptr || dpadStickEnv != nullptr)
+    SDL_Gamepad* self = gamepad_for_port(port);
+    if (swapSticksEnv != nullptr || swapYEnv != nullptr || invertYEnv != nullptr || dpadStickEnv != nullptr ||
+        (self != nullptr && has_no_stick(self)))
     {
         const bool swapSticks = swapSticksEnv != nullptr && !cfg_off(swapSticksEnv);
         const bool swapY = swapYEnv != nullptr && !cfg_off(swapYEnv);
@@ -712,8 +746,7 @@ void poll_controllers(bool report)
 
     for (u32 p = 0; p < PAD_CHANMAX; p++)
     {
-        const s32 idx = PADGetIndexForPort(p);
-        SDL_Gamepad* pad = idx >= 0 ? PADGetSDLGamepadForIndex((u32)idx) : nullptr;
+        SDL_Gamepad* pad = gamepad_for_port(p);
         const SDL_JoystickID id = pad != nullptr ? SDL_GetGamepadID(pad) : 0;
         if (s_padsLooked && id == s_padId[p])
             continue;

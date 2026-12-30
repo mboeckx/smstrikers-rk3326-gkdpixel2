@@ -29,6 +29,9 @@ extern "C" int port_region_owns(const void*);  // src/platform/memalloc.cpp
 #include "dolphin/gx/GXBump.h"
 #include "dolphin/gx/GXCull.h"
 #include "dolphin/gx/GXTexture.h"
+#ifdef PORT_USE_AURORA
+#include "dolphin/gx/GXAurora.h"  // PORT: GXSetOutline
+#endif
 #include "NL/nlColour.h"
 #include "NL/platvmath.h"
 #include "types.h"
@@ -2079,6 +2082,19 @@ static inline void setWorldAmbient()
 /**
  * Offset/Address/Size: 0x1058 | 0x801BAB58 | size: 0x964
  */
+// PORT: only sent on a change; nearly every packet passes through here with the outline off.
+static void glx_SetOutline(float width)
+{
+#ifdef PORT_USE_AURORA
+    static float current = 0.0f;
+    if (current != width)
+    {
+        current = width;
+        GXSetOutline(width);
+    }
+#endif
+}
+
 static void glx_SwitchUserData(const glModelPacket* p)
 {
     static bool bDeferredEnvDiffuse = true;
@@ -2124,6 +2140,7 @@ static void glx_SwitchUserData(const glModelPacket* p)
     glx_translucent = false;
     glx_norasterizedalpha = false;
     glx_NoFog = false;
+    glx_SetOutline(0.0f);
     GXSetScissor(0, 0, PortLogicalFrameWidth(), 448);   // PORT: not 640
     glx_CoPlanar = false;
 
@@ -2166,6 +2183,10 @@ static void glx_SwitchUserData(const glModelPacket* p)
 
         case GLUD_NoFog:
             glx_NoFog = true;
+            break;
+
+        case GLUD_Outline:
+            glx_SetOutline(*(float*)pData);
             break;
 
         case GLUD_Ambient:

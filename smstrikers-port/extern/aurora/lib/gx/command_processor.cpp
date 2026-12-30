@@ -2728,6 +2728,14 @@ void handle_aurora(const u8* data, u32& pos, u32 size, bool bigEndian) {
     gfx::begin_offscreen(width, height);
   } else if (subCmd == GX_AURORA_END_OFFSCREEN) {
     gfx::end_offscreen();
+  } else if (subCmd == GX_AURORA_SET_OUTLINE) {
+    CHECK(pos + 4 <= size, "GX_AURORA_SET_OUTLINE read overrun");
+    const f32 outlineWidth = read_f32(data + pos, bigEndian);
+    pos += 4;
+    if (g_gxState.outlineWidth != outlineWidth) {
+      g_gxState.outlineWidth = outlineWidth;
+      g_gxState.stateDirty = true;
+    }
   } else if (subCmd == GX_AURORA_DESTROY_TEXOBJ) {
     CHECK(pos + 4 <= size, "GX_AURORA_DESTROY_TEXOBJ read overrun");
     evict_texture_object(read_u32(data + pos, bigEndian));

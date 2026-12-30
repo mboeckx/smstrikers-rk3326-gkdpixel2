@@ -282,7 +282,7 @@ ShaderInfo build_shader_info(const ShaderConfig& config) noexcept {
   // Normal matrices (nrm_mtx) are read only by lit shaders (lighting_func, per-pixel normal
   // output, emboss bump) and the normal-visualization debug path. Unlit draws never reference
   // them, so gate the 480B palette here (lightingEnabled is fully resolved by this point).
-  info.usesNormals = info.lightingEnabled || EnableNormalVisualization;
+  info.usesNormals = info.lightingEnabled || config.outline || EnableNormalVisualization;
   if (info.usesNormals) {
     info.uniformSize += sizeof(Mat3x4<float>) * MaxPnMtx;
   }
@@ -388,7 +388,8 @@ gfx::Range build_uniform(const ShaderInfo& info, u32 vtxStart, const BindGroupRa
   buf.append<f32>(g_gxState.renderViewport.height);
   buf.append<f32>(g_gxState.logicalViewport.width);
   buf.append<f32>(g_gxState.logicalViewport.height);
-  buf.append_zeroes(8); // pad
+  buf.append<f32>(g_gxState.outlineWidth);
+  buf.append_zeroes(4); // pad
   for (const auto& vaRange : ranges.vaRanges) {
     buf.append<u32>(vaRange.offset);
   }

@@ -1642,11 +1642,22 @@ OptionsGameplayMenuV2::OptionsGameplayMenuV2(FEPresentation* presentation, Butto
 
     mCurrentControlPreset = Strikers_GetCurrentControlPreset();
     mBackupControlPreset = mCurrentControlPreset;
-    BuildControlPresetMenu(compinstance, mCurrentControlPreset);
 
-    EnsureControlStringsInit();
-    SetAllTextInComponent(mMenuItems.GetMenuItem(4)->GetType(), s_labelControls);
-    SetAllTextInComponent(compinstance, s_controlNamesWide[mCurrentControlPreset]);
+    // PORT: the stick presets took over retail's rumble row. With no sticks to choose between, the
+    // row goes back to turning the vibration on and off.
+    mRumbleRow = Strikers_NoSticks();
+    if (mRumbleRow)
+    {
+        BuildSubMenuList(4, compinstance, true, settings.RumbleEnabled ? 0 : 1);
+    }
+    else
+    {
+        BuildControlPresetMenu(compinstance, mCurrentControlPreset);
+
+        EnsureControlStringsInit();
+        SetAllTextInComponent(mMenuItems.GetMenuItem(4)->GetType(), s_labelControls);
+        SetAllTextInComponent(compinstance, s_controlNamesWide[mCurrentControlPreset]);
+    }
 
     compinstance = FEFinder<TLComponentInstance, 4>::Find<TLSlide>(
         currentSlide,
@@ -1728,6 +1739,11 @@ OptionsGameplayMenuV2::~OptionsGameplayMenuV2()
 void OptionsGameplayMenuV2::Update(float dt)
 {
     OptionsSubMenu::Update(dt);
+
+    if (mRumbleRow)
+    {
+        return;
+    }
 
     EnsureControlStringsInit();
 
@@ -1834,12 +1850,19 @@ void OptionsGameplayMenuV2::Save()
     {
         val = -1;
     }
-    if (val >= 0 && val <= 3)
+    if (mRumbleRow)
     {
-        mCurrentControlPreset = val;
-        Strikers_ApplyControlPreset(val, true);
+        localSettings.RumbleEnabled = (val == 0);
     }
-    localSettings.RumbleEnabled = false;
+    else
+    {
+        if (val >= 0 && val <= 3)
+        {
+            mCurrentControlPreset = val;
+            Strikers_ApplyControlPreset(val, true);
+        }
+        localSettings.RumbleEnabled = mSettings.RumbleEnabled;
+    }
 
     list = (SlideMenuList*)mSlideMenuLists[5];
     if (list != NULL)

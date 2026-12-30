@@ -299,6 +299,7 @@ struct GXState {
   GXProjectionType projType; // for GXGetProjectionv
   FogState fog;
   GXCullMode cullMode = GX_CULL_BACK;
+  float outlineWidth = 0.f; // GXSetOutline; 0 = off
   u8 lineWidth = 0;
   u8 pointSize = 0;
   GXTexOffset lineTexOffset = GX_TO_ZERO;
@@ -460,7 +461,9 @@ struct ShaderConfig {
   // "porcupine" (pnmtxidx no longer flows through the miscompiled storage byte-load)
   // and is the only vertex-fetch path that links on Mali (0 vertex SSBOs).
   u8 nativeVertexFetch : 1 = 0;
-  u8 pad1 : 5 = 0;
+  // Black outline hull (GXSetOutline). Taken from the padding so existing pipeline hashes hold.
+  u8 outline : 1 = 0;
+  u8 pad1 : 4 = 0;
   u8 pad2 = 0;
   std::array<AttrConfig, MaxVtxAttr> attrs;
   std::array<TevSwap, MaxTevSwap> tevSwapTable;
