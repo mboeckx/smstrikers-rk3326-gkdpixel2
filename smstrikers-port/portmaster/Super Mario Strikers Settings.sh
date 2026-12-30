@@ -107,7 +107,7 @@ load_config() {
   fi
 
   LANG_FILE="$GAMEDIR/language.env"
-  CURR_LANG_NAME="Español (Por defecto)"
+  CURR_LANG_NAME="English (Por defecto)"
   if [ -f "$LANG_FILE" ]; then
     source "$LANG_FILE"
     case "$STRIKERS_LANGUAGE" in
@@ -116,7 +116,7 @@ load_config() {
       french|fra|fr) CURR_LANG_NAME="Français" ;;
       german|deu|de) CURR_LANG_NAME="Deutsch" ;;
       italian|ita|it) CURR_LANG_NAME="Italiano" ;;
-      *) CURR_LANG_NAME="${STRIKERS_LANGUAGE:-Español}" ;;
+      *) CURR_LANG_NAME="${STRIKERS_LANGUAGE:-English}" ;;
     esac
   fi
 }
@@ -472,7 +472,7 @@ while true; do
     "4" "Personalizar Opciones Individuales de Rendimiento" \
     "5" "Seleccionar Idioma ROM Europea (Español / English / etc.)" \
     "6" "Ver Resumen de Opciones Activas" \
-    "7" "Restaurar por Defecto (Medio / Auto / Español)" \
+    "7" "Restaurar por Defecto (Medio / Auto / English)" \
     "8" "Guardar y Salir" \
     2>"$CURR_TTY" <"$CURR_TTY")
 
@@ -545,7 +545,7 @@ while true; do
     7)
       rm -f "$ENV_FILE" "$LANG_FILE"
       load_config
-      dialog --title "Restaurado" --msgbox "Se ha restaurado la configuración por defecto (Medio / Auto / Español)." 7 55 >"$CURR_TTY" 2>&1 <"$CURR_TTY"
+      dialog --title "Restaurado" --msgbox "Se ha restaurado la configuración por defecto (Medio / Auto / English)." 7 55 >"$CURR_TTY" 2>&1 <"$CURR_TTY"
       ;;
     8|*)
       break
