@@ -302,7 +302,7 @@ while true; do
     echo "[port] Sourcing language setting from $GAMEDIR/language.env"
     source "$GAMEDIR/language.env"
   fi
-  export STRIKERS_LANGUAGE="${STRIKERS_LANGUAGE:-spanish}"
+  export STRIKERS_LANGUAGE="${STRIKERS_LANGUAGE:-english}"
   echo "[port] Selected game language: $STRIKERS_LANGUAGE"
 
   echo "=== Launching Super Mario Strikers (DATA=$STRIKERS_DATA) ==="

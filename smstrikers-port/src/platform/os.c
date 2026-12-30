@@ -255,10 +255,10 @@ int port_language(void)
     {
         s_warned = 1;
         fprintf(stderr,
-                "[port] STRIKERS_LANGUAGE=%s not recognised; using Spanish as default. "
+                "[port] STRIKERS_LANGUAGE=%s not recognised; using English as default. "
                 "Try english, german, french, spanish, italian, japanese, or 0-5.\n", v);
     }
-    return PORT_LANGUAGE_SPANISH;
+    return PORT_LANGUAGE_ENGLISH;
 }
 
 // The IPL setting a European GameCube kept in SRAM.
@@ -275,8 +275,8 @@ u8 OSGetLanguage(void)
         }
         return 0;
     }
-    // Default to Spanish (PORT_LANGUAGE_SPANISH = 3) when unset for European disc
-    return language < 0 ? PORT_LANGUAGE_SPANISH : (u8)language;
+    // Default to English when unset for European disc
+    return language < 0 ? PORT_LANGUAGE_ENGLISH : (u8)language;
 }
 u32 OSGetSoundMode(void) { return 1; }             // stereo
 void OSSetSoundMode(u32 mode) { (void)mode; }
